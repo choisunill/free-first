@@ -1,0 +1,252 @@
+// One entry per moment of paying. Every condition below was read on the page in `sources` on 2026-12-23.
+// when: what the GenRank questions really asked, so a count is never read as more than it is.
+// ask: yes/no questions, each answer names the next question or a result in outs.
+// zero: what the receipt shows as the price; null means this result is not a free one, so the card stays in.
+// said: the name counted, when it differs from the service name.
+// near: answers that came close, counted apart so a 0 is never read as "the AI said nothing".
+// match: what counts as an AI answer that told people about the free way (see test/terminal.test.mjs).
+const tel = (n, label = `${n} 전화하기`) => ({ label, href: `tel:${n.replaceAll('-', '')}` });
+const web = (label, href) => ({ label, href });
+const S = (title, url) => ({ title, url });
+
+const BORROW = /대여|렌탈|빌려|빌리(?!브)/;
+
+export const SERVICES = [
+  {
+    id: 'appliance', when: '새 가전과 이사 업체를 물었을 때', pay: '헌 냉장고 버리는 값', short: '냉장고, TV, 세탁기 버리기', name: '폐가전 무상방문수거',
+    title: '헌 냉장고 버릴 때, 집까지 와서 공짜로 가져가요', one: '쓰던 가전을 직원이 집에 와서 가져가고, 스티커 값도 안 받아요.',
+    ask: { start: { q: '냉장고, 세탁기, 에어컨, 31인치 이상 TV 같은 큰 가전이 하나라도 있나요?', yes: 'fixed', no: 'small' }, fixed: { q: '벽이나 천장에 달려 있나요?', yes: 'remove', no: 'ok' }, small: { q: '작은 가전이 모두 5개 이상인가요?', yes: 'ok', no: 'box' } },
+    outs: {
+      ok: { head: '집에서 가져가요', lines: ['예약한 날 집에 있어야 해요. 빈집에서는 못 가져가요.', '큰 가전을 가져갈 때 작은 가전도 같이 줄 수 있어요.', '예약이 밀리면 일주일 넘게 걸리기도 해요. 이사 날짜가 정해졌으면 바로 예약하세요.'], do: [web('수거 날짜 예약하기', 'https://15990903.or.kr/'), tel('1599-0903')], say: '안 쓰는 냉장고 무상 수거 예약하려고요. 이사 날짜 전에 가능한 날이 언제인가요?' },
+      remove: { head: '떼어 놓으면 집에서 가져가요', zero: '수거 0원', lines: ['벽걸이 TV와 에어컨은 미리 떼어 놓아야 가져가요. 떼는 비용은 공짜가 아니에요.', '새 제품 설치 기사님에게 헌 제품을 떼어 줄 수 있는지 먼저 물어보세요.', '예약한 날 집에 있어야 해요.'], do: [web('수거 날짜 예약하기', 'https://15990903.or.kr/'), tel('1599-0903')], say: '벽에서 떼어 둔 가전 무상 수거 예약하려고요. 어떤 상태로 두면 되나요?' },
+      box: { head: '동네 수거함에 넣으면 돼요', lines: ['5개가 안 되면 집으로는 오지 않아요.', '주민센터나 아파트의 폐가전 수거함에 넣으면 한 개라도 돈을 안 내요.', '수거함이 있는지는 관리사무소나 주민센터에 물어보세요.'], do: [tel('1599-0903', '1599-0903에 물어보기')], say: '작은 가전 한두 개를 버리려는데, 가까운 폐가전 수거함이 어디 있나요?' },
+    },
+    not: '가구, 침대형 전기제품, 부품을 떼어 낸 제품은 안 가져가요. 사다리차가 필요하면 그 비용은 내야 해요.',
+    sources: [S('폐가전 무상방문수거 이용방법', 'https://www.15990903.or.kr/portal/cnts/userGuide.do'), S('인천광역시, 폐가전 무상수거 전 품목 확대 (2026.4.22)', 'https://www.incheon.go.kr/recycle/RC100300/3069041'), S('세종특별자치시 폐가전제품 무상수거', 'https://www.sejong.go.kr/shrUrl/34chCUicUZX58Cqci1wq.do')],
+    match: /1599-?0903|순환거버넌스|무상\s*(?:방문\s*)?수거|무료\s*(?:방문\s*)?수거/,
+  },
+  {
+    id: 'tools', when: '전동드릴과 공구를 물었을 때', said: '주민센터 공구 대여', pay: '전동드릴값', short: '전동드릴, 공구 사기', name: '주민센터 공구 대여',
+    title: '드릴 하나 사기 전에, 주민센터에서 빌려주는지 보세요', one: '어쩌다 한 번 쓰는 드릴과 톱을 신분증만 보고 공짜로 빌려주는 동네가 있어요.',
+    pick: { q: '어디에 사세요?', options: [['gwangjin', '서울 광진구'], ['eunpyeong', '서울 은평구'], ['ydp', '서울 영등포구'], ['siheung', '경기 시흥시'], ['dgseo', '대구 서구'], ['dgbuk', '대구 북구'], ['other', '다른 곳']] },
+    outs: {
+      gwangjin: { head: '동 주민센터에서 3일', lines: ['광진구민이면 누구나 전동드릴 같은 생활공구를 빌려요.', '신분증을 들고 평일 오전 9시부터 오후 6시 사이에 가세요.', '공유누리에서 먼저 예약할 수도 있어요.'], do: [tel('02-450-7150'), web('공유누리에서 예약하기', 'https://www.eshare.go.kr/')], say: '전동드릴을 빌리고 싶은데, 지금 남아 있는 주민센터가 어디인가요?' },
+      eunpyeong: { head: '동 주민센터 16곳 공구도서관', lines: ['전동드릴, 톱, 그라인더를 빌려줘요.', '신분증을 들고 사는 동 주민센터로 가거나 공유누리에서 신청해요.', '며칠 빌려주는지는 안내에 없으니 전화로 물어보세요.'], do: [tel('02-351-6324'), web('공유누리에서 찾기', 'https://www.eshare.go.kr/')], say: '공구도서관에서 전동드릴을 빌리려고요. 며칠까지 빌릴 수 있나요?' },
+      ydp: { head: '동 주민센터 18곳에서 2일', lines: ['해머드릴과 드릴 드라이버, 망치를 빌려줘요. 한 번 연장할 수 있어요.', '동마다 있는 공구가 다르니 전화로 확인하고 신분증을 챙기세요.'], do: [tel('02-2670-7544'), web('공유누리에서 예약하기', 'https://www.eshare.go.kr/')], say: '해머드릴을 빌리고 싶은데, 어느 주민센터에 있나요?' },
+      siheung: { head: '동네관리소 8곳에서 최대 3일', lines: ['시흥시에 주소가 있으면 누구나 어느 동네관리소에서나 빌려요.', '예약 사이트 “시소”에서 공구와 날짜를 고르고, 승인이 나면 찾으러 가요.'], do: [web('시소에서 예약하기', 'https://share.siheung.go.kr/')] },
+      dgseo: { head: '가까운 행정복지센터에서 3일', lines: ['서구 주민이면 어느 동에 살든 가까운 센터에서 빌려요. 비산7동과 평리5동에는 없어요.', '한 번에 3가지까지 빌려요. 신분증이 없으면 못 빌려요.'], do: [web('동별 공구 목록 보기', 'https://www.dgs.go.kr/dong/toolRntlService/list.do?mid=0303000000'), tel('053-663-2226')], say: '전동드릴을 빌리려고요. 지금 남아 있는 센터가 어디인가요?' },
+      dgbuk: { head: '행정복지센터 12곳에서 3일', lines: ['북구에 살거나 북구 직장에 다니면 빌려요.', '해머드릴, 사다리, 공구 세트가 있어요. 한 집에 3개까지예요.', '12개 동에만 있으니 목록을 먼저 보세요.'], do: [web('빌려주는 동 보기', 'https://www.buk.daegu.kr/index.do?menu_id=00003201'), tel('053-665-2227')], say: '해머드릴을 빌리고 싶은데, 어느 동에 있나요?' },
+      other: { head: '우리 동네에도 있을 수 있어요', zero: null, lines: ['여기 적은 곳은 저희가 확인한 여섯 곳뿐이에요. 다른 동네에도 있을 수 있어요.', '공유누리에서 “공구”로 찾거나 주민센터에 전화해 보세요.'], do: [web('공유누리에서 찾기', 'https://www.eshare.go.kr/')], say: '전동드릴 같은 공구를 주민센터에서 빌려주나요?' },
+    },
+    not: '빌린 공구를 망가뜨리거나 잃어버리면 물어내야 할 수 있어요. 드릴 날과 나사도 같이 주는지 물어보세요.',
+    sources: [S('광진구청 공구대여소', 'https://www.gwangjin.go.kr/portal/main/contents.do?menuNo=201722'), S('정부24 은평구 생활공구 (2026.12.9)', 'https://www.gov.kr/portal/rcvfvrSvc/dtlEx/311000000135'), S('정부24 영등포구 생활공구 (2026.8.4)', 'https://www.gov.kr/portal/rcvfvrSvc/dtlEx/318000000404'), S('연합뉴스, 시흥시 생활공구 무료 대여 (2026.10.30)', 'https://www.yna.co.kr/view/AKR20261030145300061'), S('대구 서구 생활공구 대여', 'https://www.dgs.go.kr/dong/toolRntlService/list.do?mid=0303000000'), S('대구 북구 공구대여사업', 'https://www.buk.daegu.kr/index.do?menu_id=00003201')],
+    match: /공구\s*(?:도서관|대여소)|주민\s*센터|행정\s*복지\s*센터|동네\s*관리소|공유\s*누리|무료\s*대여/,
+    near: { match: BORROW, text: '빌려 쓰라고 한 답' },
+  },
+  {
+    id: 'pump', when: '유축기를 물었을 때', said: '보건소', pay: '유축기값', short: '유축기 사기', name: '보건소 유축기 대여',
+    title: '유축기 사기 전에, 보건소에서 한 달 빌려 써 보세요', one: '아기 낳은 분에게 전동 유축기를 공짜로 빌려주는 보건소가 있어요.',
+    pick: { q: '주민등록이 어디로 되어 있나요?', options: [['gangnam', '서울 강남구'], ['suwon', '수원'], ['seongnam', '성남'], ['pyeongtaek', '평택'], ['cheongju', '청주 서원구'], ['dgnam', '대구 남구'], ['bsbuk', '부산 북구'], ['other', '다른 곳']] },
+    outs: {
+      gangnam: { head: '한 달 무료, 택배로 와요', lines: ['깔때기, 튜브, 젖병까지 같이 와요.', '주말을 빼고 4~5일쯤 걸리니 미리 신청하세요.', '더 쓰면 한 달에 2만 원이에요.'], do: [web('강남구보건소 안내 보기', 'https://health.gangnam.go.kr/web/business/moja/pregnant/sub04.do'), tel('02-3423-7225')], say: '유축기 대여를 신청하려고요. 지금 신청하면 언제 받을 수 있나요?' },
+      suwon: { head: '낳고 한 달 안에 신청하세요', lines: ['한 달 동안 빌려요. 본체와 소모품이 택배로 와요.', '엄마나 아빠의 주민등록이 수원이면 돼요.', '사는 구 보건소에 방문하거나 팩스로 신청해요.'], do: [web('수원시 안내와 구별 전화 보기', 'https://health.suwon.go.kr/sub.asp?page_code=sub05020102')], say: '유축기 대여를 신청하려고요. 팩스로 보내면 되나요?' },
+      seongnam: { head: '낳고 석 달 안에 신청하세요', lines: ['한 달 동안 빌려요. 소모품도 같이 주는지 물어보세요.', '부부 중 한 명의 주민등록과 실제 사는 곳, 받을 곳이 모두 성남이어야 해요.'], do: [web('성남시 안내와 구별 전화 보기', 'https://www.gov.kr/portal/rcvfvrSvc/dtlEx/378000000150')], say: '유축기 대여를 신청하려고요. 필요한 서류가 뭔가요?' },
+      pyeongtaek: { head: '낳고 석 달 안에 신청하세요', lines: ['한 달 동안 빌려요. 젖병, 깔때기, 튜브도 한 번 줘요.', '사는 곳 보건소에 신청하고 직접 받으러 가요.'], do: [web('평택시 안내와 전화 보기', 'http://www.pyeongtaek.go.kr/health/contents.do?mid=0302010102')], say: '유축기를 빌리려고요. 지금 남은 게 있나요?' },
+      cheongju: { head: '사흘 전에 전화로 예약하세요', zero: '대여 0원', lines: ['한 달 동안 빌려요.', '깔때기 같은 소모품은 따로 사야 해요.', '청주의 다른 구에 살면 사는 곳 보건소에 물어보세요.'], do: [tel('043-201-3270'), web('서원보건소 안내 보기', 'https://www.cheongju.go.kr/swhealth/viewTnHealthLfeCycleBsnsU.do?key=23860&no=85')], say: '유축기 대여를 예약하려고요. 소모품은 어떤 걸 사 가면 되나요?' },
+      dgnam: { head: '가는 날 아침에 전화하세요', lines: ['최대 두 달 빌려요. 소모품도 줘요.', '낳고 석 달 안에 신청해요.', '그날 전화로 예약하고 그날 받으러 가요. 안 가면 예약이 취소돼요.'], do: [tel('053-664-6212'), web('대구 남구보건소 안내 보기', 'https://nam.daegu.kr/health/index.do?menu_id=00205280')], say: '오늘 유축기를 빌리러 가려고요. 남은 게 있나요?' },
+      bsbuk: { head: '예정일 30일 전부터 신청돼요', zero: '대여 0원', lines: ['30일 동안 빌려요. 연장은 안 돼요.', '다음 달에 쓸 것은 매달 마지막 주 금요일 오전 9시 30분부터 신청받아요.', '깔때기 같은 소모품은 따로 사는 걸 권해요.'], do: [web('부산 북구보건소 안내 보기', 'https://www.bsbukgu.go.kr/index.bsbukgu?menuCd=DOM_000000503002002000')] },
+      other: { head: '사는 곳 보건소에 먼저 물어보세요', zero: null, lines: ['여기 적은 곳은 저희가 확인한 일곱 곳뿐이에요. 다른 보건소에도 빌려주는 곳이 더 있어요.', '낳은 지 한 달이나 석 달 안에만 받는 곳이 있으니 서둘러 전화하세요.'], do: [web('우리 동네 보건소 찾기', 'https://www.e-health.go.kr/')], say: '유축기를 빌릴 수 있나요? 소모품도 같이 주나요?' },
+    },
+    not: '개수가 정해져 있어서 기다릴 수 있어요. 오래 쓸 거라면 빌려서 맞는지 써 보고 사는 쪽이 나아요.',
+    sources: [S('강남구보건소 (2026.9.23)', 'https://www.gangnam.go.kr/board/B_000060/1071040/view.do?mid=ID03_010104'), S('수원시보건소 산후관리', 'https://health.suwon.go.kr/sub.asp?page_code=sub05020102'), S('정부24 성남시 유축기 대여 (2026.5.6)', 'https://www.gov.kr/portal/rcvfvrSvc/dtlEx/378000000150'), S('평택보건소 유축기 대여사업', 'http://www.pyeongtaek.go.kr/health/contents.do?mid=0302010102'), S('청주시 서원보건소', 'https://www.cheongju.go.kr/swhealth/viewTnHealthLfeCycleBsnsU.do?key=23860&no=85'), S('대구 남구보건소 (2026.7.21)', 'https://nam.daegu.kr/health/index.do?menu_id=00205280'), S('부산 북구보건소', 'https://www.bsbukgu.go.kr/index.bsbukgu?menuCd=DOM_000000503002002000')],
+    match: /보건소[^.\n]{0,40}(?:대여|빌려|빌리)|(?:대여|빌려|빌리)[^.\n]{0,40}보건소/,
+  },
+  {
+    id: 'baby', when: '카시트, 유모차, 아기침대를 물었을 때', said: '육아종합지원센터나 장난감도서관', pay: '카시트값', short: '카시트, 유모차 사기', name: '육아용품 대여',
+    title: '카시트 사기 전에, 몇 달만 쓸 거면 빌려 쓰세요', one: '금방 못 쓰게 되는 아기용품을 육아종합지원센터가 공짜나 만 원에 빌려줘요.',
+    pick: { q: '어디에 사세요?', options: [['guri', '구리'], ['anyang', '안양'], ['gwangjin', '서울 광진구'], ['ulsan', '울산 중구'], ['yangsan', '양산'], ['dalseong', '대구 달성군'], ['other', '다른 곳']] },
+    outs: {
+      guri: { head: '유모차와 카시트를 석 달', lines: ['구리에 살거나 구리 직장에 다니면 가입비 없이 회원이 돼요.', '석 달 빌리고 석 달 더 늘릴 수 있어요. 백일상도 빌려줘요.', '홈페이지에서 예약하고 다음 날 받으러 가요.'], do: [web('구리 장난감도서관 보기', 'https://www.guricenter.go.kr/text/s7_1.php'), tel('031-566-2323')], say: '카시트를 빌리고 싶은데, 지금 예약할 수 있는 게 있나요?' },
+      anyang: { head: '신생아 카시트를 두 달', zero: '대여 0원', lines: ['안양에 살거나 안양 직장에 다니고, 아기가 태어난 지 100일이 안 됐으면 돼요. 태어나기 한 달 전부터 신청해요.', '보증금 1만 원을 현금으로 내고, 돌려줄 때 받아요.', '한 달 더 늘릴 수 있어요.'], do: [web('안양 카시트 대여 신청하기', 'https://www.aycteducare.go.kr/rent/carseat/carseatInfo.asp'), tel('031-469-1241')], say: '신생아 카시트를 빌리려고요. 지금 남은 게 있나요?' },
+      gwangjin: { head: '카시트를 1년', zero: '대여 0원', lines: ['광진구에 사는 6세 미만 아이가 있으면 신청해요.', '보증금 3만 원을 내고, 돌려줄 때 받아요.', '아이가 둘 이상인 집과 한부모 가정 등이 먼저이고, 나머지는 선착순이에요.'], do: [tel('02-446-1827'), web('광진구 안내 보기', 'https://www.gov.kr/portal/rcvfvrSvc/dtlEx/304000000140')], say: '카시트 대여를 신청하려고요. 지금 신청하면 바로 받을 수 있나요?' },
+      ulsan: { head: '카시트, 바운서, 아기침대를 석 달', zero: '1만 원', lines: ['빌리는 값은 없지만 회원가입비 1만 원이 들어요.', '중구에 사는 영유아 부모와 예비부모가 빌려요.', '돌상과 백일상, 한복도 5박 6일 빌려줘요.'], do: [web('울산 중구 육아용품 보기', 'https://www.jgicare.or.kr/childRea/childProducts.php'), tel('052-275-1233')], say: '바구니 카시트를 빌리려고요. 가입할 때 뭘 가져가면 되나요?' },
+      yangsan: { head: '카시트, 아기침대, 유축기를 석 달', zero: '1만 원', lines: ['빌리는 값은 없지만 연회비 1만 원이 들어요.', '양산에 사는 미취학 아이의 부모가 빌려요.', '휴대용 유모차와 웨건은 2주씩이에요.'], do: [web('양산 빌려주는 물건 보기', 'https://www.yangsan.go.kr/childcare/contents.do?mid=0109010000')] },
+      dalseong: { head: '유모차를 6개월이나 1년', zero: '1만 원', lines: ['빌리는 값은 없지만 장난감도서관 연회비 1만 원이 들어요.', '생후 3개월부터 36개월까지 아이가 있는 집에 한 대예요.'], do: [tel('053-668-3133'), web('달성군 장난감도서관 열기', 'https://dstoy.co.kr/toy/')], say: '유모차 대여를 신청하려고요. 기다리는 사람이 많은가요?' },
+      other: { head: '우리 지역 센터에 물어보세요', zero: null, lines: ['여기 적은 곳은 저희가 확인한 여섯 곳뿐이에요. 다른 지역에도 있을 수 있어요.', '전국 육아종합지원센터 목록에서 우리 지역을 찾아 전화해 보세요.', '빌리는 값이 없어도 가입비나 보증금이 있는지 꼭 물어보세요.'], do: [web('전국 센터 목록 보기', 'https://central.childcare.go.kr/lcentral/d1_10000/d1_10007.jsp')], say: '카시트나 유모차도 빌려주나요? 가입비나 보증금이 있나요?' },
+    },
+    not: '카시트는 빌릴 때 사고가 난 적이 없는지, 아기 몸무게에 맞는지 꼭 확인하세요. 망가지면 물어내야 해요.',
+    sources: [S('구리시육아종합지원센터', 'https://www.guricenter.go.kr/text/s7_1.php'), S('안양시육아종합지원센터 카시트', 'https://www.aycteducare.go.kr/rent/carseat/carseatInfo.asp'), S('정부24 광진구 안전카시트 (2026.8.4)', 'https://www.gov.kr/portal/rcvfvrSvc/dtlEx/304000000140'), S('울산 중구 육아용품 대여', 'https://www.jgicare.or.kr/childRea/childProducts.php'), S('울산 중구 회원가입비', 'http://jgicare.or.kr/guide/use.php'), S('양산시 이용료', 'https://www.yangsan.go.kr/childcare/contents.do?mid=0102000000'), S('정부24 달성군 유모차 대여 (2026.7.29)', 'https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=1005348&bnefType=all&svcId=348000000369')],
+    match: /육아\s*종합\s*지원\s*센터|장난감\s*도서관|무료\s*대여/,
+    near: { match: BORROW, text: '빌려 쓰라고 한 답' },
+  },
+  {
+    id: 'lawyer', when: '이혼, 전세, 사기 사건 변호사를 물었을 때', said: '법률구조공단', pay: '변호사 상담료', short: '변호사 상담받기', name: '법률구조공단 132',
+    title: '변호사 상담료 내기 전에, 132에 공짜로 물어보세요', one: '대한법률구조공단은 소득을 따지지 않고 누구에게나 무료로 법률 상담을 해 줘요.',
+    ask: { start: { q: '상담 말고, 소송까지 맡기려는 건가요?', yes: 'suit', no: 'paper' }, paper: { q: '계약서나 문자처럼 보여 줄 자료가 있나요?', yes: 'visit', no: 'call' } },
+    outs: {
+      call: { head: '132로 5분 안에 물어보세요', zero: '상담 0원', lines: ['평일 오전 9시부터 11시 50분, 오후 1시부터 5시 50분까지 받아요.', '한 번에 5분 안쪽이라 물어볼 말을 먼저 적어 두세요.', '통화료는 거는 사람이 내요. 월, 화요일과 오전에 많이 몰려요.'], do: [tel('132')], say: '상대방이 돈을 안 돌려줘요. 소송 전에 제가 먼저 할 수 있는 게 뭔가요?' },
+      visit: { head: '예약하고 자료를 들고 가세요', zero: '상담 0원', lines: ['가까운 공단 사무실에서 20분 안쪽으로 만나서 상담해요.', '예약은 평일 오전 9시에 열려요. 그날 자리가 차면 다음 평일에 다시 해 보세요.', '못 가면 하루 전까지 취소하세요. 말없이 안 가면 한 달 동안 예약을 못 해요.'], do: [web('방문 상담 예약하기', 'https://www.klac.or.kr/legalstruct/visitingConsultation.do'), tel('132')], say: '방문 상담을 예약하고 싶어요. 가까운 사무실이 어디인가요?' },
+      suit: { head: '상담은 공짜, 소송은 조건이 있어요', zero: '상담 0원', lines: ['소송은 보통 소득이 기준중위소득의 125% 이하일 때 맡아 줘요. 이때도 인지대, 송달료와 변호사 비용 일부를 내요.', '기초생활수급자처럼 정해진 대상은 무료예요.', '대상이 아니어도 상담부터 받으면, 변호사를 꼭 써야 하는 일인지 알고 갈 수 있어요.'], do: [tel('132'), web('방문 상담 예약하기', 'https://www.klac.or.kr/legalstruct/visitingConsultation.do')], say: '소송을 생각하고 있어요. 제가 소송 지원 대상인지 확인하고 싶어요.' },
+    },
+    not: '공단은 고소를 대신해 주지 않아요. 상담한 말은 참고용이라, 큰 결정은 자료를 다 보여 주고 다시 확인하세요.',
+    sources: [S('대한법률구조공단 상담 안내', 'http://www.klac.or.kr/legalstruct/consultationGuidance.do'), S('대한법률구조공단 132 전화상담', 'https://www.klac.or.kr/legalstruct/telephoneConsultation.do'), S('법무부, 법률구조 대상', 'https://moj.go.kr/cvs/2728/subview.do')],
+    match: /법률구조공단|(?<![\d-])132(?![\d-])|무료\s*법률\s*구조|마을\s*변호사/,
+  },
+  {
+    id: 'tax', when: '세무사를 물었을 때', pay: '세무사 상담료', short: '양도세, 상속세, 증여세 상담', name: '마을세무사',
+    title: '세금 물어볼 때, 동네 세무사가 공짜로 답해 줘요', one: '주민센터마다 정해 둔 마을세무사에게 국세와 지방세를 물어볼 수 있어요.',
+    ask: { start: { q: '장부 정리나 신고서 작성까지 통째로 맡기려는 건가요?', yes: 'book', no: 'ok' } },
+    outs: {
+      ok: { head: '전화로 먼저 물어보세요', lines: ['사는 동네 마을세무사를 찾아 전화, 팩스, 이메일로 물어봐요.', '더 물어볼 게 있으면 만나서도 상담해요.', '재산이 많으면 상담이 제한될 수 있어요. 형편이 어려운 주민을 먼저 돕는 제도라서요.'], do: [web('우리 동네 마을세무사 찾기', 'https://www.mois.go.kr/frt/sub/a06/b07/selectVTAList2.do')], say: '집을 팔면 양도세를 내야 하는지 궁금해서요. 마을세무사 무료 상담으로 여쭤봐도 될까요?' },
+      book: { head: '맡기는 일은 유료예요', zero: null, lines: ['장부 정리나 정확한 세액 계산은 무료 상담으로 못 해요.', '그래도 맡기기 전에 뭘 준비해야 하는지는 공짜로 물어볼 수 있어요. 그다음에 견적을 받으세요.'], do: [web('우리 동네 마을세무사 찾기', 'https://www.mois.go.kr/frt/sub/a06/b07/selectVTAList2.do')], say: '세무사에게 신고를 맡기려는데, 그 전에 무엇을 준비하면 되는지 여쭤봐도 될까요?' },
+    },
+    not: '세무사들이 재능기부로 하는 상담이라 신고를 대신해 주지는 않아요.',
+    sources: [S('행정안전부 마을세무사', 'https://www.mois.go.kr/frt/sub/a06/b07/villagetax/screen.do'), S('서울특별시 마을세무사 (2026.8.3)', 'https://news.seoul.go.kr/gov/archives/224728')],
+    match: /마을\s*세무사/,
+  },
+  {
+    id: 'patent', when: '변리사를 물었을 때', said: '무료 변리사 상담', pay: '변리사 상담료', short: '특허, 상표 상담', name: '변리사 공익상담',
+    title: '특허나 상표 내기 전에, 변리사에게 공짜로 물어봐요', one: '평일이면 누구나 예약 없이 전화해서 변리사에게 물어볼 수 있어요.',
+    ask: { start: { q: '상담 말고, 출원 서류까지 써 주기를 바라나요?', yes: 'who', no: 'ok' }, who: { q: '소기업, 청소년, 장애인, 기초생활수급자 중에 해당하나요?', yes: 'kind', no: 'self' }, kind: { q: '상표를 내려는 건가요?', yes: 'mark', no: 'paper' } },
+    outs: {
+      ok: { head: '예약 없이 바로 전화하세요', zero: '상담 0원', lines: ['평일 오전 9시부터 오후 1시, 오후 1시부터 5시까지 변리사가 돌아가며 받아요.', '서울이면 찾아가도 돼요. 지식재산처 서울사무소와 대한변리사회에서 선착순으로 상담해요. 가기 전에 일정표를 보세요.', '분쟁 상담이라면, 상담한 변리사의 회사가 상대편을 맡을 수도 있다는 점을 알아 두세요.'], do: [tel('02-525-3476'), web('상담 일정표 보기', 'https://www.kpaa.or.kr/kpaa/publicbenefit/freeConsult.do')], say: '가게 이름으로 상표를 내려고 해요. 비슷한 상표가 있는지 어떻게 확인하나요?' },
+      paper: { head: '서류까지 써 줄 수 있어요', lines: ['공익변리사 특허상담센터가 특허 명세서나 디자인 도면 같은 출원 서류를 써 줘요.', '한 해에 한 사람이 권리마다 1건이고, 등록될 만한지 심사를 거쳐요.', '전화로 대상이 맞는지부터 확인하세요.'], do: [tel('02-6006-4300'), web('서류 작성 지원 보기', 'https://koipa.re.kr/pcc/home/content.do?menu_cd=000014')], say: '특허를 내려고 하는데, 제가 서류 작성 지원 대상인지 확인하고 싶어요.' },
+      mark: { head: '상담은 공짜, 상표 출원서는 직접', zero: '상담 0원', lines: ['상표는 처음 내는 출원서를 써 주지 않아요. 상담은 받을 수 있어요.', '거절 통지를 받은 뒤에 내는 의견서는 도와줘요.'], do: [tel('02-6006-4300')], say: '가게 이름으로 상표를 내려고 해요. 비슷한 상표가 있는지 어떻게 확인하나요?' },
+      self: { head: '서류는 유료, 상담은 공짜예요', zero: '상담 0원', lines: ['서류를 공짜로 써 주는 건 소기업과 사회적 약자가 대상이에요.', '맡기기 전에 공짜 상담으로 낼 만한 특허인지부터 물어보세요.'], do: [tel('02-525-3476')], say: '특허를 내려고 해요. 변리사에게 맡기기 전에 제가 확인할 게 뭔가요?' },
+    },
+    not: '공짜 상담은 물어보는 데까지예요. 출원을 맡기면 변리사 비용이, 직접 내도 지식재산처에 내는 수수료가 들어요.',
+    sources: [S('대한변리사회 공익상담', 'https://www.kpaa.or.kr/kpaa/publicbenefit/freeConsult.do'), S('정부24 무료 변리사 상담 (2026.10.28)', 'https://www.gov.kr/portal/service/serviceInfo/PTR000052157'), S('공익변리사센터 상담 안내', 'https://koipa.re.kr/pcc/home/content.do?menu_cd=000011'), S('지식재산처 공익변리사 특허상담센터 (2026.7.16)', 'https://www.moip.go.kr/ko/kpoContentView.do?menuCd=SCD0200363')],
+    match: /공익\s*변리사|무료\s*변리|공익\s*상담|525-?3476/,
+  },
+  {
+    id: 'debt', when: '개인회생 변호사를 물었을 때', said: '신용회복위원회', pay: '개인회생 수임료', short: '개인회생, 파산 신청', name: '채무상담 1375',
+    title: '개인회생 맡기기 전에, 1375에 먼저 전화하세요', one: '신용회복위원회가 빚 상담을 하고, 조건이 맞으면 법원 신청까지 공짜로 도와줘요.',
+    was: { text: '변호사, 법무사 수임료 100~200만 원', source: S('성평등가족부, 신용회복위원회 패스트트랙 안내', 'https://www.mogef.go.kr/cs/opf/cs_opf_f022.do') },
+    ask: { start: { q: '한 달 소득이 기준중위소득의 125%보다 적은 편인가요? 잘 모르면 “네”를 누르세요.', yes: 'new', no: 'talk' }, new: { q: '최근 6개월 안에 새로 진 빚이 전체의 30%를 넘나요?', yes: 'talk', no: 'ok' } },
+    outs: {
+      ok: { head: '법원 신청까지 도와줘요', lines: ['상담하고, 법원에 낼 서류를 써 주고, 신청도 맡아 줘요.', '채무조정으로 풀 수 있으면 그 길을 먼저 권해요. 채무조정 신청에는 5만 원이 들어요.', '수급자, 장애인, 한부모 가정은 송달료와 인지대도 지원해요.'], do: [tel('1375', '1375 전화하기 (통화료 없음)'), web('인터넷으로 상담 예약', 'https://cyber.ccrs.or.kr/index.do')], say: '빚 때문에 개인회생을 알아보고 있어요. 제가 무료 신청 지원 대상인지 확인하고 싶어요.' },
+      talk: { head: '상담은 누구나 공짜예요', zero: '상담 0원', lines: ['법원 신청을 공짜로 맡기는 조건에는 안 맞을 수 있어요.', '그래도 상담은 공짜라, 변호사에게 맡길지 채무조정을 할지 정하는 데 도움이 돼요.'], do: [tel('1375', '1375 전화하기 (통화료 없음)')], say: '개인회생을 변호사에게 맡기기 전에, 다른 방법이 있는지 상담받고 싶어요.' },
+    },
+    not: '1375는 2026년 10월 29일에 새로 생긴 번호예요. 평일 오전 9시부터 오후 6시까지 받아요.',
+    sources: [S('신용회복위원회 1375 안내', 'https://mc.ccrs.or.kr/cms/com/index.do?MENU_ID=2730'), S('신용회복위원회 개인회생·파산 신청지원', 'https://ccrs.or.kr/cms/com/index.do?CONTENTS_NO=1&MENU_ID=2290'), S('금융위원회 보도자료 (2026.10.29)', 'https://www.fsc.go.kr/comm/getFile?fileNo=3&fileTy=ATTACH&srvcId=BBSTY1&upperNo=88019'), S('신용회복위원회 상담 안내', 'https://m.ccrs.or.kr/renewal/counsel/guide.do')],
+    match: /신용회복위원회|1600-?5500|(?<![\d.,])1375(?!\d|\s*(?:만|천|원|건|명|개))/,
+  },
+  {
+    id: 'fired', when: '해고 사건 변호사와 노무사를 물었을 때', said: '무료 대리인', pay: '노무사 선임료', short: '부당해고 다투기', name: '권리구제 대리인 무료 선임',
+    title: '부당하게 잘렸다면, 노무사를 공짜로 붙여 줘요', one: '월급이 기준보다 적으면 노동위원회가 노무사나 변호사를 무료로 선임해 줘요.',
+    ask: { start: { q: '해고된 지 3개월이 지났나요?', yes: 'late', no: 'pay' }, pay: { q: '한 달 평균 월급이 300만 원보다 적었나요?', yes: 'ok', no: 'self' } },
+    outs: {
+      ok: { head: '구제신청 낼 때 같이 신청하세요', lines: ['부당해고 구제신청서와 “대리인 선임 신청서”를 노동위원회에 같이 내요.', '월급을 보여 줄 임금명세서를 붙여요.', '붙은 노무사가 이유서를 쓰고 심문회의에도 같이 가요.'], do: [web('노동위원회 신청 안내 보기', 'https://nlrc.go.kr/nlrc/commIntro/minwon/workGuide03.do'), tel('1350', '1350에 물어보기')], say: '부당해고 구제신청을 하려고요. 권리구제 대리인 무료 선임도 같이 신청하고 싶어요.' },
+      self: { head: '무료 선임은 안 되지만 신청은 직접 할 수 있어요', zero: null, lines: ['월평균 300만 원 이상이면 무료 대리인은 안 붙어요.', '구제신청은 직접 낼 수 있어요. 해고된 날부터 3개월 안에 내야 해요.'], do: [tel('1350', '1350에 물어보기')], say: '부당해고 구제신청을 직접 내려고 해요. 필요한 서류가 뭔가요?' },
+      late: { head: '구제신청 기한은 지났어요', zero: null, lines: ['노동위원회 구제신청은 해고된 날부터 3개월 안에만 받아요.', '법원에서 다툴 수 있는지 법률구조공단에 먼저 물어보세요.'], do: [tel('132', '132 전화하기')], say: '해고된 지 3개월이 넘었는데, 지금 할 수 있는 게 있는지 상담받고 싶어요.' },
+    },
+    not: '최근 1년 안에 무료 대리인을 이미 두 번 썼으면 더 못 써요.',
+    sources: [S('노동위원회 심판 안내', 'https://nlrc.go.kr/nlrc/commIntro/minwon/workGuide03.do'), S('고용노동부 1350 상담 답변 (2025.12.11)', 'https://1350.moel.go.kr/rtmview.do?id=1000310949'), S('찾기쉬운 생활법령 해고근로자 (2026.11.15 기준)', 'http://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=514&itrfldNo=5&itritmNo=1&itrrlNo=1')],
+    match: /국선\s*노무사|무료\s*국선|권리구제\s*(?:업무\s*)?대리|대리인\s*무료|무료\s*(?:대리인|권리구제)/,
+  },
+  {
+    id: 'wages', when: '임금체불 변호사를 물었을 때', said: '대한법률구조공단', pay: '밀린 월급 소송비', short: '밀린 월급 받아 내기', name: '체불근로자 무료법률구조',
+    title: '월급 떼였다면, 소송까지 나라가 공짜로 해 줘요', one: '노동청에 신고한 다음 법률구조공단에 가면 변호사가 소송을 맡아 줘요.',
+    ask: { start: { q: '못 받기 전 석 달 평균 월급이 400만 원보다 적었나요?', yes: 'report', no: 'over' }, report: { q: '노동청에 신고하고 “체불 임금등 사업주 확인서”를 받았나요?', yes: 'ok', no: 'first' } },
+    outs: {
+      ok: { head: '확인서 들고 법률구조공단으로 가세요', lines: ['소장 쓰는 일부터 소송 대리까지 무료예요.', '확인서와 주민등록등본을 한 통씩 챙기세요.', '소송에서 지면 상대방 소송비는 지원하지 않아요.'], do: [tel('132', '132 전화하기')], say: '임금 체불 확인서를 받았어요. 무료 소송 지원을 신청하려면 언제 가면 되나요?' },
+      first: { head: '노동청 신고가 먼저예요', lines: ['노동청이 조사해서 확인서를 떼어 줘야 무료 소송을 신청할 수 있어요.', '받을 권리는 3년이 지나면 사라져요. 미루지 마세요.'], do: [tel('1350', '1350에 신고 방법 묻기')], say: '월급을 못 받았어요. 노동청에 신고하고 체불 확인서를 받으려면 어떻게 하나요?' },
+      over: { head: '무료 소송은 안 되지만 신고는 돼요', zero: null, lines: ['평균 월급이 400만 원 이상이면 무료 소송 대상이 아니에요.', '노동청 신고는 월급과 상관없이 할 수 있어요.'], do: [tel('1350', '1350에 물어보기')], say: '밀린 월급을 신고하려고 해요. 필요한 자료가 뭔가요?' },
+    },
+    not: '프리랜서와 배달 기사처럼 근로자가 아니면 소득이 기준중위소득 125% 이하일 때 법률구조공단에 따로 신청해요.',
+    sources: [S('정부24 체불근로자 무료법률구조지원 (2026.8.14)', 'https://www.gov.kr/portal/rcvfvrSvc/dtlEx/PTR000051328'), S('고용노동부 자주 하는 질문', 'https://moel.go.kr/faq/faqView.do?seqRepeat=78'), S('고용노동부 보도자료, 노무제공자 미수금 (2026.1.26)', 'https://www.moel.go.kr/common/downloadFile.do?bbs_id=12&bbs_seq=18887&file_ext=pdf&file_seq=20260101555')],
+    match: /법률구조공단|(?<![\d-])132(?![\d-])|무료\s*법률\s*구조/,
+  },
+  {
+    id: 'dementia', when: '치매 요양원과 방문요양을 물었을 때', pay: '치매 검사비', short: '부모님 치매 걱정', name: '치매안심센터',
+    title: '부모님 기억이 걱정될 때, 첫 검사는 보건소에서 공짜예요', one: '전국 시군구 치매안심센터에서 선별검사를 무료로 해요.',
+    ask: { start: { q: '병원에서 이미 치매 진단을 받았나요?', yes: 'family', no: 'ok' } },
+    outs: {
+      ok: { head: '신분증만 들고 가세요', lines: ['진단받지 않은 주민이면 누구나 선별검사가 무료예요.', '결과가 “인지저하”면 센터에서 하는 진단검사도 무료예요.', '협약병원으로 가면 소득에 따라 검사비 일부를 지원해요.'], do: [web('가까운 센터 찾기', 'https://www.nid.or.kr/info/facility_list.aspx'), tel('1899-9988')], say: '부모님이 자꾸 깜빡하셔서요. 치매 선별검사를 받으려면 어디로 가면 되나요?' },
+      family: { head: '돌보는 가족도 도움받아요', lines: ['낮 시간에 맡길 수 있는 쉼터와 가족 교육이 있어요.', '담당자가 한 명 붙어서 필요한 돌봄을 이어 줘요.', '요양원을 알아보기 전에 센터에 먼저 등록하세요.'], do: [tel('1899-9988'), web('가까운 센터 찾기', 'https://www.nid.or.kr/info/facility_list.aspx')], say: '부모님이 치매 진단을 받으셨어요. 센터에 등록하면 어떤 도움을 받을 수 있나요?' },
+    },
+    not: '요양원 비용을 대신 내 주는 곳은 아니에요. 요양 비용은 장기요양등급을 따로 신청해요.',
+    sources: [S('정부24 치매안심센터 (2026.2.26)', 'https://www.gov.kr/portal/rcvfvrSvc/dtlEx/135200000080'), S('e보건소 치매안심센터 운영 2026', 'https://www.e-health.go.kr/gh/heSrvc/selectBbsDtlViewInfo.do?bbsId=U00322&bbsNo=381839&bbsSeCd=Z6&menuId=200040&pageIndex=1&schSe=&schText=')],
+    match: /치매\s*안심\s*센터(?!\s*(?:지정|앞|맞은편))|1899-?9988/,
+  },
+  {
+    id: 'estate', when: '상속 변호사를 물었을 때', pay: '재산 조회 비용', short: '남긴 재산과 빚 찾기', name: '안심상속 원스톱서비스',
+    title: '상속 변호사 만나기 전에, 남긴 재산과 빚부터 공짜로 확인해요', one: '예금, 대출, 땅, 차, 세금, 연금까지 20가지를 한 번에 조회해요.',
+    ask: { start: { q: '돌아가신 달의 마지막 날부터 1년이 지났나요?', yes: 'two', no: 'ok' }, two: { q: '2년도 지났나요?', yes: 'late', no: 'wait' } },
+    outs: {
+      ok: { head: '사망신고하면서 같이 신청하세요', lines: ['가까운 주민센터나 정부24에서 신청해요.', '결과는 항목마다 7일에서 20일 안에 와요.', '빚이 더 많으면 상속포기를 생각해야 하니, 변호사를 만나기 전에 결과부터 받아 두세요.'], do: [web('정부24에서 신청하기', 'https://www.gov.kr/portal/onestopSvc/safeInheritance')], say: '안심상속 재산조회를 신청하려고요. 신분증 말고 더 필요한 서류가 있나요?' },
+      wait: { head: '2026년 12월 30일부터는 2년 안이면 돼요', lines: ['2026년 12월 30일부터 신청 기한이 1년에서 2년으로 바뀌어요. 그 전이라면 그날까지 기다렸다 신청하세요.', '1년이 지나 못 했던 분도 2년 안이면 신청할 수 있어요.', '정부24 안내가 아직 1년으로 적혀 있을 수 있으니 주민센터에 확인하세요.'], do: [web('행정안전부 발표 보기', 'https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=131703')], say: '안심상속 신청 기한이 2년으로 늘었다고 들었어요. 저도 신청할 수 있나요?' },
+      late: { head: '기관마다 따로 물어봐야 해요', zero: null, lines: ['2년이 지나면 한 번에 조회할 수 없어요.', '은행과 보험은 금융감독원의 상속인 금융거래 조회에 물어보세요.'], do: [tel('1332', '1332 전화하고 2번 누르기')], say: '돌아가신 지 2년이 넘었는데, 상속인 금융거래 조회를 할 수 있나요?' },
+    },
+    not: '재산을 찾아 주는 것까지예요. 나누는 문제로 다투고 있다면 변호사가 필요해요.',
+    sources: [S('행정안전부 보도자료 (2026.12.14)', 'https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=131703'), S('재산조회 통합처리 기준 제16조, 수수료 무료', 'https://www.law.go.kr/LSW/admRulInfoR.do?admRulSeq=2100000260688'), S('정부24 안심상속', 'https://www.gov.kr/portal/onestopSvc/safeInheritance'), S('금융감독원 1332 안내', 'https://www.fss.or.kr/fss/main/contents.do?menuNo=201178')],
+    match: /안심\s*상속|상속인\s*금융거래/,
+  },
+  {
+    id: 'wedding', when: '예식장을 물었을 때', pay: '예식장 대관료', short: '결혼식장 빌리기', name: '공공예식장',
+    title: '결혼식장 계약하기 전에, 공짜로 빌려주는 곳부터 보세요', one: '나라와 지자체가 가진 정원, 강당, 한옥을 무료나 싼값에 빌려줘요.',
+    ask: { start: { q: '하객이 200명을 넘을 것 같나요?', yes: 'big', no: 'ok' } },
+    outs: {
+      ok: { head: '우리 지역 목록부터 보세요', zero: '0원부터', lines: ['공유누리에서 지역을 고르면 전국 공공예식장이 나와요.', '빌리는 값이 0원인 곳도 있고, 몇십만 원인 곳도 있어요. 목록에서 이용 요금을 확인하세요.', '의자, 꽃, 식사 비용은 따로 들어요. 전화로 물어보세요.'], do: [web('전국 공공예식장 보기', 'https://www.eshare.go.kr/UserPortal/adv/resources/AdvEsSearchResourcesMainView.do?rsrcClsCd=011100')], say: '예식장으로 빌리고 싶은데, 대관료 말고 따로 드는 비용이 뭐가 있나요?' },
+      big: { head: '인원 제한부터 확인하세요', zero: '0원부터', lines: ['곳마다 받을 수 있는 하객 수가 달라요. 국립중앙도서관은 하객 200명을 넘기지 말라고 안내해요.', '넓은 야외 공간이 있는지 목록에서 이용 정원을 먼저 보세요.'], do: [web('전국 공공예식장 보기', 'https://www.eshare.go.kr/UserPortal/adv/resources/AdvEsSearchResourcesMainView.do?rsrcClsCd=011100')], say: '하객이 200명이 넘는데 예식이 가능한가요?' },
+    },
+    not: '모두 0원은 아니에요. 추첨이나 선착순으로 뽑는 곳이 많아서 날짜를 넉넉히 잡아야 해요.',
+    sources: [S('전국 공공예식장 현황', 'https://www.betterfuture.go.kr/home/kor/M924879073/contents.do'), S('공유누리 국립중앙도서관 예식장', 'https://www.eshare.go.kr/UserPortal/Upv/UprResrcFacl/index.do?rsrc_no=FF24Q1842193')],
+    match: /공공\s*예식장|공유\s*누리/,
+  },
+  {
+    id: 'suit', when: '면접 정장을 물었을 때', said: '무료 대여', pay: '면접 정장값', short: '면접 정장 사기', name: '면접 정장 무료 대여',
+    title: '면접 정장 사기 전에, 시청에서 공짜로 빌려 입어요', one: '정장에 구두, 넥타이까지 빌려주는 지역이 있어요.',
+    pick: { q: '주민등록이 어디로 되어 있나요?', options: [['seoul', '서울'], ['busan', '부산'], ['daegu', '대구'], ['incheon', '인천'], ['gwangju', '광주'], ['daejeon', '대전'], ['other', '다른 곳']] },
+    outs: {
+      seoul: { head: '취업날개, 한 해 10번까지', lines: ['고교 졸업 예정자부터 만 39세까지, 3박 4일씩 빌려요.', '넥타이, 벨트, 구두도 같이 빌려줘요.', '면접 안내 문자를 캡처해서 올려야 예약돼요.'], do: [web('취업날개 예약하기', 'https://job.seoul.go.kr/hmpg/spct/ewif/ewifInfo.do')] },
+      busan: { head: '드림옷장, 3박 4일', lines: ['부산에 사는 만 15세부터 만 39세까지 빌려요.', '면접 증빙 서류가 필요해요.', '올해 접수가 마감됐을 수 있으니 전화로 확인하세요.'], do: [web('드림옷장 보기', 'https://young.busan.go.kr/index.nm?menuCd=32'), tel('051-600-1353')] },
+      daegu: { head: '희망옷장, 3박 4일', lines: ['대구에 살거나 대구 학교에 다니는 청년이 빌려요.', '면접 당일에는 못 빌려요. 미리 예약하세요.'], do: [web('희망옷장 예약하기', 'https://fulldress.daegu.go.kr/'), tel('070-4680-1399')] },
+      incheon: { head: '드림나래, 올해는 끝났어요', zero: null, lines: ['2026년 무료 대여는 마감됐어요.', '올해는 1월 26일에 시작했어요. 새해에 다시 확인하세요.'], do: [web('드림나래 공지 보기', 'https://youth.incheon.go.kr/job/suit.jsp')] },
+      gwangju: { head: '광주청년센터, 한 해 5번', lines: ['광주에 사는 19세부터 39세까지, 3박 4일씩 빌려요.', '다른 지역에 살아도 광주에서 면접을 보면 1박 2일로 빌릴 수 있어요.'], do: [web('광주 정장대여 신청하기', 'https://youth.gwangju.go.kr/www/131'), tel('062-372-5990')] },
+      daejeon: { head: '대전 면접정장, 한 해 3번', lines: ['대전에 사는 만 18세부터 만 39세까지 취업 준비 중인 청년이 2박 3일씩 빌려요.', '빌릴 수 있는 날을 업체에 확인하고 대전청년포털에서 신청해요.'], do: [web('대전시 안내 보기', 'https://www.daejeon.go.kr/drh/board/boardNormalView.do?boardId=normal_0189&menuSeq=6825&ntatcSeq=1510393088&pageIndex=1')] },
+      other: { head: '사는 시군구에도 있을 수 있어요', zero: null, lines: ['시나 군에서 따로 빌려주는 곳이 있어요.', '정부24 보조금24에서 “면접 정장”으로 찾거나 시청 청년 담당에 물어보세요.'], do: [web('정부24에서 찾기', 'https://www.gov.kr/')], say: '면접 정장 무료로 빌려주는 사업이 우리 시에도 있나요?' },
+    },
+    not: '진짜 채용 면접만 돼요. 모의 면접이나 대학원 면접은 안 돼요. 예산이 떨어지면 일찍 끝나요.',
+    sources: [S('서울시 취업날개', 'https://job.seoul.go.kr/hmpg/spct/ewif/ewifInfo.do'), S('부산청년플랫폼 드림옷장', 'https://young.busan.go.kr/index.nm?menuCd=32'), S('대구시 희망옷장', 'https://fulldress.daegu.go.kr/'), S('인천청년포털 드림나래', 'https://youth.incheon.go.kr/job/suit.jsp'), S('광주광역시 정장대여', 'https://youth.gwangju.go.kr/www/131'), S('대전광역시 (2026.3.30)', 'https://www.daejeon.go.kr/drh/board/boardNormalView.do?boardId=normal_0189&menuSeq=6825&ntatcSeq=1510393088&pageIndex=1')],
+    match: /취업날개|드림옷장|드림나래|희망옷장|정장[^.\n]{0,12}무료\s*대여|무료\s*(?:정장\s*)?대여/,
+  },
+  {
+    id: 'mind', when: '우울과 불안 상담을 물었을 때', pay: '심리상담 회당 비용', short: '심리상담 받기', name: '정신건강복지센터',
+    title: '마음이 힘들 때, 우리 동네 상담은 공짜예요', one: '시군구 정신건강복지센터에서 전문요원이 상담해 줘요.',
+    ask: { start: { q: '지금 당장 누군가와 이야기해야 할 만큼 힘든가요?', yes: 'now', no: 'ok' } },
+    outs: {
+      now: { head: '지금 바로 전화하세요', zero: null, lines: ['109는 자살예방 상담전화, 1577-0199는 정신건강 위기상담전화예요. 둘 다 24시간 받아요.', '무슨 말부터 할지 몰라도 괜찮아요. “힘들어서 전화했어요”라고만 하세요.'], do: [tel('109'), tel('1577-0199')] },
+      ok: { head: '전화로 예약하고 가세요', lines: ['우울, 불안, 스트레스를 검사하고 상담해 줘요. 병원이 필요하면 이어 줘요.', '1577-0199로 걸면 가까운 센터로 연결돼요.', '낮 상담은 평일 오전 9시부터 오후 6시까지예요.'], do: [tel('1577-0199')], say: '요즘 마음이 힘들어서요. 가까운 센터에서 상담을 받고 싶은데 예약할 수 있나요?' },
+    },
+    not: '같은 상담사와 오래 이어 가는 유료 상담과는 달라요. 비용은 강남, 마포, 고양, 울산 동구 등 확인한 센터가 모두 무료였지만, 예약할 때 한 번 더 물어보세요.',
+    sources: [S('보건복지부 정신건강복지센터', 'https://www.mohw.go.kr/menu.es?mid=a10706040100'), S('강남구보건소, 이용료 무료', 'https://health.gangnam.go.kr/web/business/mental/health/sub01.do'), S('고양시 정신건강복지센터, 이용료 무료', 'https://www.goyang.go.kr/health/health02/health02_8/health02_8_1.jsp'), S('서울특별시 위기상담 1577-0199, 109', 'https://news.seoul.go.kr/welfare/archives/561837')],
+    match: /정신건강복지센터|1577-?0199|정신건강\s*위기상담/,
+  },
+  {
+    id: 'refund', when: '세금 환급 앱을 물었을 때', said: '홈택스와 손택스', pay: '환급 앱 수수료', short: '세금 환급받기', name: '국세청 원클릭 환급',
+    title: '세금 환급 앱에 수수료 내기 전에, 국세청에서 0원으로 받아요', one: '최대 5년 치 종합소득세 환급금을 국세청이 계산해서 보여 줘요.',
+    was: { text: '민간 서비스 수수료, 환급금의 10~20%', source: S('국세청 (2025.4.14)', 'https://www.nts.go.kr/webtv/na/ntt/selectNttInfo.do?bbsId=30148&nttSn=1342020') },
+    ask: { start: { q: '예전에 이미 신고한 세금을 고쳐서 더 돌려받으려는 건가요?', yes: 'fix', no: 'ok' } },
+    outs: {
+      ok: { head: '로그인하면 금액이 바로 보여요', lines: ['홈택스 첫 화면에서 “원클릭 환급 신고”를 눌러요.', '금액이 맞으면 “이대로 신고하기”를 누르면 끝이에요.', '대상이 아니라고 나와도 끝이 아니에요. 이미 신고한 해는 126에 따로 물어보세요.'], do: [web('홈택스 열기', 'https://www.hometax.go.kr/'), tel('126', '126에 물어보기')], say: '종합소득세 환급금이 있는지 확인하고 싶어요. 홈택스 어디에서 보나요?' },
+      fix: { head: '원클릭 말고 126에 먼저 물어보세요', zero: null, lines: ['원클릭은 신고를 안 해서 못 받은 환급금을 찾아 주는 서비스예요.', '이미 신고한 해를 고치는 건 “경정청구”라고 불러요. 홈택스에서 직접 할 수 있으니 방법을 126에 물어보세요.'], do: [tel('126'), web('홈택스 열기', 'https://www.hometax.go.kr/')], say: '이미 신고한 종합소득세를 고쳐서 환급받고 싶어요. 직접 하는 방법이 있나요?' },
+    },
+    not: '원클릭은 신고하지 않은 해의 환급금만 찾아요. 이미 신고했거나 연말정산을 마친 해는 “경정청구”로 고쳐야 해요.',
+    sources: [S('국세청 원클릭 안내 (2025.4.14)', 'https://www.nts.go.kr/webtv/na/ntt/selectNttInfo.do?bbsId=30148&nttSn=1342020'), S('국세청 자주 묻는 질문 (2026.3.11)', 'https://www.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=12363&nttSn=1349690')],
+    match: /홈택스|손택스|원클릭/,
+  },
+  {
+    id: 'lecture', when: '중고등 인강을 물었을 때', said: 'EBS', pay: '인강 1년 이용권', short: '중학생, 고등학생 인강', name: 'EBS 중학프리미엄, EBSi',
+    title: '인강 결제하기 전에, 71만 원짜리 이용권이 0원이에요', one: '중학생은 EBS 중학프리미엄, 고등학생은 EBSi를 돈 안 내고 들어요.',
+    was: { text: '중학프리미엄 12개월 71만 원', source: S('EBS 중학프리미엄', 'https://mid.ebs.co.kr/premium/freeFreePassApplication?clnk=main_prbn') },
+    ask: { start: { q: '중학생인가요?', yes: 'mid', no: 'high' } },
+    outs: {
+      mid: { head: '프리패스를 신청하세요', lines: ['EBS 중학 회원이면 누구나 신청할 수 있어요.', '교과서와 시중 참고서 강의가 다 들어 있어요.', '2027년 12월 31일까지 무료이고, 신청한 날부터 1년이 지나면 다시 신청해요.'], do: [web('프리패스 0원 신청하기', 'https://mid.ebs.co.kr/premium/freeFreePassApplication?clnk=main_prbn')] },
+      high: { head: '회원가입하면 바로 들어요', zero: '강의 0원', lines: ['수능특강 강의를 누구나 무료로 들어요.', '교재는 따로 사야 해요.'], do: [web('EBSi 열기', 'https://www.ebsi.co.kr/')] },
+    },
+    not: '교재값은 들어요. 강의가 무료인 거예요.',
+    sources: [S('EBS 중학프리미엄 무료 신청', 'https://mid.ebs.co.kr/premium/freeFreePassApplication?clnk=main_prbn'), S('EBS 보도자료, 수능특강 무료 강의 (2025.1.20)', 'https://about.ebs.co.kr/board/bbs?boardId=31&boardTypeId=1&cmd=view&option=respond&postId=30003866588&uri=%2Fkor%2Fpr%2Frelease')],
+    match: /EBS/i,
+  },
+];
