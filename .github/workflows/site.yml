@@ -18,8 +18,12 @@ jobs:
       - uses: actions/cache@v4 # saved answers, so only a new week is requested
         with: { path: data/raw, key: "raw-${{ github.run_id }}", restore-keys: raw- }
       - name: Read the new week
+        if: github.event_name != 'push' # a code push spends no API quota
         env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}" }
         run: (npm run fetch && npm run extract) || echo "kept the last good week"
+      - name: Reuse the saved answers
+        if: github.event_name == 'push'
+        run: npm run extract || echo "no saved answers yet, using data/free.json"
       - id: pages
         uses: actions/configure-pages@v5
       - run: npm run build
